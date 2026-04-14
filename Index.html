@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoproDiag — DPE Extractor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; width: 100%; overflow: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: #f0efec; color: #1a1a18; }
+    input, button, select { font-family: inherit; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useCallback, useEffect } = React;
+
+const LOGO = "data:image/png;base64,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";
+
+const TABS = ["Général","Enveloppe","VMC","Chauffage & ECS","Déperditions","Bilan"];
+const ACCENT = "#1D9E75";
+const ACCENT_D = "#0F6E56";
+const BLUE = "#178DD1";
+
+function parseSheet(wb, name) {
+  const ws = wb.Sheets[name];
+  if (!ws) return [];
+  return window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+}
+function getKV(rows) {
+  const m = {};
+  rows.forEach(r => { if (r && r[0]) m[r[0]] = r[1]; });
+  return m;
+}
+function extractSection(rows, label) {
+  let hi = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i] && rows[i][1] === label + "_0") { hi = i; break; }
+  }
+  if (hi < 0) return {};
+  const obj = {};
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || (!r[0] && !r[1])) break;
+    if (r[0]) obj[r[0]] = r[1];
+  }
+  return obj;
+}
+function extractMulti(rows, label) {
+  let hi = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i] && typeof rows[i][1] === "string" && rows[i][1].startsWith(label + "_0")) { hi = i; break; }
+  }
+  if (hi < 0) return [];
+  const headers = rows[hi].slice(1).filter(h => h && h.startsWith(label));
+  const els = headers.map(() => ({}));
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || (!r[0] && !r[1])) continue;
+    if (r[0] === null && r[1] && !r[1].startsWith(label)) break;
+    if (r[0]) headers.forEach((_, j) => { els[j][r[0]] = r[j + 1]; });
+  }
+  return els;
+}
+function parseDPE(wb) {
+  const aR = parseSheet(wb, "administratif");
+  const lR = parseSheet(wb, "logement");
+  const sR = parseSheet(wb, "logement_sortie");
+  return {
+    admin: getKV(aR), logKV: getKV(lR), sortie: getKV(sR),
+    murs: extractMulti(lR, "mur"), pbas: extractMulti(lR, "plancher_bas"),
+    phauts: extractMulti(lR, "plancher_haut"), baies: extractMulti(lR, "baie_vitree"),
+    portes: extractMulti(lR, "porte"), ponts: extractMulti(lR, "pont_thermique"),
+    vmc: extractSection(lR, "ventilation"), genECS: extractSection(lR, "generateur_ecs"),
+    installCH: extractSection(lR, "installation_chauffage"),
+    genCH: extractSection(lR, "generateur_chauffage"),
+    emetteur: extractSection(lR, "emetteur_chauffage"),
+  };
+}
+function classDPE(v) {
+  const n = Number(v)||0;
+  if (n<=70) return {cls:"A",bg:"#1D9E75",fg:"#fff"};
+  if (n<=110) return {cls:"B",bg:"#5DCAA5",fg:"#04342C"};
+  if (n<=180) return {cls:"C",bg:"#9FE1CB",fg:"#04342C"};
+  if (n<=250) return {cls:"D",bg:"#FAC775",fg:"#412402"};
+  if (n<=330) return {cls:"E",bg:"#EF9F27",fg:"#412402"};
+  if (n<=420) return {cls:"F",bg:"#D85A30",fg:"#fff"};
+  return {cls:"G",bg:"#A32D2D",fg:"#fff"};
+}
+
+const V = (v, unit="", dec=null) => {
+  if (v==null||v==="") return <span style={{color:"#9b9b96"}}>—</span>;
+  const d = dec!==null&&!isNaN(v) ? Number(v).toFixed(dec) : v;
+  return <>{d}{unit&&<span style={{fontSize:11,color:"#6b6b67",marginLeft:3}}>{unit}</span>}</>;
+};
+
+function Row({label,children}) {
+  return <tr style={{borderBottom:"0.5px solid rgba(0,0,0,0.1)"}}>
+    <td style={{color:"#6b6b67",fontSize:12.5,padding:"6px 12px 6px 0",width:"50%",verticalAlign:"top"}}>{label}</td>
+    <td style={{fontSize:12.5,padding:"6px 0",fontWeight:500,color:"#1a1a18",verticalAlign:"top"}}>{children}</td>
+  </tr>;
+}
+function Card({title,accent,children}) {
+  return <div style={{background:"#ffffff",border:`0.5px solid ${accent?ACCENT:"rgba(0,0,0,0.1)"}`,borderLeft:accent?`3px solid ${ACCENT}`:undefined,borderRadius:"12px",padding:"14px 16px",marginBottom:10}}>
+    {title&&<p style={{fontSize:11,fontWeight:500,color:accent?ACCENT_D:"#6b6b67",textTransform:"uppercase",letterSpacing:"0.07em",margin:"0 0 10px"}}>{title}</p>}
+    <table style={{width:"100%",borderCollapse:"collapse"}}><tbody>{children}</tbody></table>
+  </div>;
+}
+function ECard({title,children}) {
+  return <div style={{background:"#f7f7f5",borderRadius:"8px",padding:"10px 12px",marginBottom:8}}>
+    <p style={{fontSize:11.5,fontWeight:500,margin:"0 0 8px",color:"#6b6b67",borderBottom:"0.5px solid rgba(0,0,0,0.1)",paddingBottom:6}}>{title}</p>
+    <table style={{width:"100%",borderCollapse:"collapse"}}><tbody>{children}</tbody></table>
+  </div>;
+}
+function SLabel({children}) {
+  return <p style={{fontSize:11,fontWeight:500,color:"#6b6b67",textTransform:"uppercase",letterSpacing:"0.07em",margin:"16px 0 8px"}}>{children}</p>;
+}
+function StatCard({label,value,unit,color=ACCENT}) {
+  return <div style={{background:"#f7f7f5",borderRadius:"8px",padding:"12px 14px",borderTop:`2px solid ${color}`}}>
+    <p style={{fontSize:11.5,color:"#6b6b67",margin:"0 0 4px"}}>{label}</p>
+    <p style={{fontSize:20,fontWeight:500,margin:0}}>{value??<span style={{color:"#9b9b96"}}>—</span>}{unit&&<span style={{fontSize:12,fontWeight:400,color:"#6b6b67",marginLeft:4}}>{unit}</span>}</p>
+  </div>;
+}
+
+function TabGen({d}) {
+  const {admin,logKV}=d;
+  return <>
+    <Card title="Identification" accent>
+      <Row label="Adresse">{V(admin["ban_label"]||admin["label_brut"])}</Row>
+      <Row label="Code postal / Commune">{admin["ban_postcode"]} {admin["ban_city"]||admin["nom_commune_brut"]}</Row>
+      <Row label="Date de visite">{V(admin["date_visite_diagnostiqueur"])}</Row>
+      <Row label="Logiciel">{V(admin["version_logiciel"])}</Row>
+    </Card>
+    <Card title="Caractéristiques générales">
+      <Row label="Année de construction">{V(logKV["annee_construction"])}</Row>
+      <Row label="Période de construction">{V(logKV["periode_construction"])}</Row>
+      <Row label="Surface habitable">{V(logKV["surface_habitable_logement"],"m²",2)}</Row>
+      <Row label="Hauteur sous plafond">{V(logKV["hsp"],"m")}</Row>
+      <Row label="Nb niveaux">{V(logKV["nombre_niveau_logement"])}</Row>
+    </Card>
+    <Card title="Données météo et inertie">
+      <Row label="Zone climatique">{V(logKV["zone_climatique"])}</Row>
+      <Row label="Altitude">{V(logKV["altitude"],"m")}</Row>
+      <Row label="Classe d'altitude">{V(logKV["classe_altitude"])}</Row>
+      <Row label="Classe d'inertie">{V(logKV["classe_inertie"])}</Row>
+    </Card>
+  </>;
+}
+
+function TabEnv({d}) {
+  const {murs,pbas,phauts,baies,portes,ponts}=d;
+  return <>
+    <SLabel>Murs ({murs.length})</SLabel>
+    {murs.map((m,i)=><ECard key={i} title={`Mur ${i+1} — ${m.orientation||""} — ${m.type_adjacence||""}`}>
+      <Row label="Matériaux">{V(m.materiaux_structure_mur)}</Row>
+      <Row label="Isolation">{V(m.type_isolation)}</Row>
+      <Row label="Surface opaque">{V(m.surface_paroi_opaque,"m²",2)}</Row>
+      <Row label="U final / U nu">{V(m.umur,"W/m²K",2)} / {V(m.umur0,"W/m²K",2)}</Row>
+      <Row label="Coeff b">{V(m.b,"",2)}</Row>
+    </ECard>)}
+    <SLabel>Planchers bas ({pbas.length})</SLabel>
+    {pbas.map((p,i)=><ECard key={i} title={`Plancher bas ${i+1} — ${p.type_adjacence||""}`}>
+      <Row label="Type">{V(p.type_plancher_bas)}</Row>
+      <Row label="Isolation">{V(p.type_isolation)}</Row>
+      <Row label="Surface">{V(p.surface_paroi_opaque,"m²",2)}</Row>
+      <Row label="U final">{V(p.upb_final??p.upb,"W/m²K",3)}</Row>
+      <Row label="Coeff b">{V(p.b,"",2)}</Row>
+    </ECard>)}
+    <SLabel>Planchers hauts ({phauts.length})</SLabel>
+    {phauts.map((p,i)=><ECard key={i} title={`Plancher haut ${i+1} — ${p.type_adjacence||""}`}>
+      <Row label="Type">{V(p.type_plancher_haut)}</Row>
+      <Row label="Isolation">{V(p.type_isolation)}</Row>
+      <Row label="Surface">{V(p.surface_paroi_opaque,"m²",2)}</Row>
+      <Row label="U final">{V(p.uph,"W/m²K",2)}</Row>
+      <Row label="Coeff b">{V(p.b,"",2)}</Row>
+    </ECard>)}
+    <SLabel>Baies vitrées ({baies.length})</SLabel>
+    {baies.map((b,i)=><ECard key={i} title={`Baie ${i+1} — ${b.orientation||""} — Réf. ${b.reference||""}`}>
+      <Row label="Type / Matériau">{V(b.type_vitrage)} / {V(b.type_materiaux_menuiserie)}</Row>
+      <Row label="Fermeture">{V(b.type_fermeture)}</Row>
+      <Row label="Surface">{V(b.surface_totale_baie,"m²",2)}</Row>
+      <Row label="Uw / Sw / Ujn">{V(b.uw,"",2)} / {V(b.sw,"",2)} / {V(b.ujn,"",2)}</Row>
+    </ECard>)}
+    <SLabel>Portes ({portes.length})</SLabel>
+    {portes.map((p,i)=><ECard key={i} title={`Porte ${i+1} — ${p.type_adjacence||""}`}>
+      <Row label="Type">{V(p.type_porte)}</Row>
+      <Row label="Surface">{V(p.surface_porte,"m²",2)}</Row>
+      <Row label="U porte">{V(p.uporte,"W/m²K",2)}</Row>
+    </ECard>)}
+    <SLabel>Ponts thermiques ({ponts.length})</SLabel>
+    {ponts.length>0&&<div style={{background:"#f7f7f5",borderRadius:"8px",overflow:"hidden"}}>
+      <table style={{width:"100%",fontSize:12,borderCollapse:"collapse"}}>
+        <thead><tr style={{background:"#ffffff",borderBottom:"0.5px solid rgba(0,0,0,0.2)"}}>
+          {["Type liaison","Longueur (m)","k (W/m·K)"].map(h=><th key={h} style={{textAlign:"left",padding:"8px 10px",fontWeight:500,color:"#6b6b67",fontSize:11}}>{h}</th>)}
+        </tr></thead>
+        <tbody>{ponts.map((p,i)=><tr key={i} style={{borderBottom:"0.5px solid rgba(0,0,0,0.1)"}}>
+          <td style={{padding:"6px 10px"}}>{p.type_liaison||"—"}</td>
+          <td style={{padding:"6px 10px"}}>{p.l??""}</td>
+          <td style={{padding:"6px 10px"}}>{p.k??""}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
+  </>;
+}
+
+function TabVMC({d}) {
+  const v=d.vmc;
+  return <>
+    <Card title="Système de ventilation" accent>
+      <Row label="Type">{V(v.type_ventilation)}</Row>
+      <Row label="Surface ventilée">{V(v.surface_ventile,"m²",2)}</Row>
+      <Row label="Q4Pa conv.">{V(v.q4pa_conv,"m³/h·m²",2)}</Row>
+      <Row label="Plusieurs façades">{V(v.plusieurs_facade_exposee==1?"Oui":"Non")}</Row>
+      <Row label="Post-2012">{V(v.ventilation_post_2012==1?"Oui":"Non")}</Row>
+    </Card>
+    <Card title="Résultats">
+      <Row label="Pvent moyen">{V(v.pvent_moy,"W",2)}</Row>
+      <Row label="Hperm">{V(v.hperm,"W/K",3)}</Row>
+      <Row label="Hvent">{V(v.hvent,"W/K",3)}</Row>
+      <Row label="Conso auxiliaire ventilation">{V(v.conso_auxiliaire_ventilation,"kWh/an",1)}</Row>
+    </Card>
+  </>;
+}
+
+function TabCH({d}) {
+  const {genCH,emetteur,genECS}=d;
+  return <>
+    <Card title="Générateur de chauffage" accent>
+      <Row label="Type">{V(genCH.type_generateur_ch)}</Row>
+      <Row label="Énergie">{V(genCH.type_energie)}</Row>
+      <Row label="Puissance nominale">{V(genCH.pn!=null?(Number(genCH.pn)/1000).toFixed(1):null,"kW")}</Row>
+      <Row label="Qp0">{V(genCH.qp0,"%")}</Row>
+      <Row label="Rpn">{V(genCH.rpn!=null?(Number(genCH.rpn)*100).toFixed(1):null,"%")}</Row>
+      <Row label="Rdt génération">{V(genCH.rendement_generation!=null?(Number(genCH.rendement_generation)*100).toFixed(0):null,"%")}</Row>
+      <Row label="Temp. 100% / 30%">{V(genCH.temp_fonc_100,"°C")} / {V(genCH.temp_fonc_30,"°C")}</Row>
+    </Card>
+    <Card title="Émetteurs de chauffage">
+      <Row label="Type">{V(emetteur.type_emission_distribution)}</Row>
+      <Row label="Régulation">{V(emetteur.type_regulation)}</Row>
+      <Row label="Intermittence">{V(emetteur.equipement_intermittence)}</Row>
+      <Row label="Temp. distribution">{V(emetteur.temp_distribution_ch)}</Row>
+      <Row label="Rdt émission">{V(emetteur.rendement_emission!=null?(Number(emetteur.rendement_emission)*100).toFixed(0):null,"%")}</Row>
+      <Row label="Rdt distribution">{V(emetteur.rendement_distribution!=null?(Number(emetteur.rendement_distribution)*100).toFixed(0):null,"%")}</Row>
+      <Row label="Période installation">{V(emetteur.periode_installation_emetteur)}</Row>
+    </Card>
+    <Card title="Installation ECS">
+      <Row label="Type générateur">{V(genECS.type_generateur_ecs)}</Row>
+      <Row label="Énergie">{V(genECS.type_energie)}</Row>
+      <Row label="Type stockage">{V(genECS.type_stockage_ecs)}</Row>
+      <Row label="Rdt génération">{V(genECS.rendement_generation!=null?(Number(genECS.rendement_generation)*100).toFixed(0):null,"%")}</Row>
+      <Row label="Besoin ECS">{V(genECS.besoin_ecs!=null?Math.round(Number(genECS.besoin_ecs)):null,"kWh/an")}</Row>
+    </Card>
+  </>;
+}
+
+function TabDep({d}) {
+  const s=d.sortie;
+  const total=Number(s.deperdition_enveloppe)||0;
+  const items=[
+    {label:"Murs",key:"deperdition_mur",color:BLUE},
+    {label:"Plancher bas",key:"deperdition_plancher_bas",color:ACCENT},
+    {label:"Plancher haut",key:"deperdition_plancher_haut",color:"#7F77DD"},
+    {label:"Baies vitrées",key:"deperdition_baie_vitree",color:"#EF9F27"},
+    {label:"Portes",key:"deperdition_porte",color:"#D85A30"},
+    {label:"Ponts thermiques",key:"deperdition_pont_thermique",color:"#D4537E"},
+  ];
+  return <>
+    <Card title="Déperditions thermiques" accent>
+      <Row label="Hperm">{V(s.hperm,"W/K",3)}</Row>
+      <Row label="Hvent">{V(s.hvent,"W/K",1)}</Row>
+      <Row label="Renouvellement d'air">{V(s.deperdition_renouvellement_air!=null?Math.round(Number(s.deperdition_renouvellement_air)):null,"W/K")}</Row>
+      {items.map(it=><Row key={it.key} label={it.label}>{V(s[it.key]!=null?Math.round(Number(s[it.key])):null,"W/K")}</Row>)}
+      <Row label="Total enveloppe">{V(total>0?Math.round(total):null,"W/K")}</Row>
+    </Card>
+    {total>0&&<div style={{background:"#ffffff",border:"0.5px solid rgba(0,0,0,0.1)",borderRadius:"12px",padding:"14px 16px",marginBottom:10}}>
+      <p style={{fontSize:11,fontWeight:500,color:"#6b6b67",textTransform:"uppercase",letterSpacing:"0.07em",margin:"0 0 12px"}}>Répartition des déperditions enveloppe</p>
+      {items.map(({label,key,color})=>{
+        const v=Number(s[key])||0;
+        const pct=total>0?(v/total*100):0;
+        return <div key={key} style={{marginBottom:9}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:12,marginBottom:3}}>
+            <span>{label}</span>
+            <span style={{color:"#6b6b67"}}>{pct.toFixed(1)}% · {Math.round(v)} W/K</span>
+          </div>
+          <div style={{height:5,background:"#f7f7f5",borderRadius:3}}>
+            <div style={{height:"100%",width:`${Math.min(pct,100)}%`,background:color,borderRadius:3,transition:"width .4s"}} />
+          </div>
+        </div>;
+      })}
+    </div>}
+    <Card title="Apports et besoins">
+      <Row label="Besoin chauffage">{V(s.besoin_ch!=null?Math.round(Number(s.besoin_ch)):null,"kWh/an")}</Row>
+      <Row label="Besoin ECS">{V(s.besoin_ecs!=null?Math.round(Number(s.besoin_ecs)):null,"kWh/an")}</Row>
+      <Row label="Apports solaires (ch)">{V(s.apport_solaire_ch!=null?Math.round(Number(s.apport_solaire_ch)):null,"kWh")}</Row>
+      <Row label="Fraction apports gratuits">{V(s.fraction_apport_gratuit_ch!=null?(Number(s.fraction_apport_gratuit_ch)*100).toFixed(1):null,"%")}</Row>
+    </Card>
+  </>;
+}
+
+function TabBilan({d}) {
+  const s=d.sortie;
+  const m2=Number(s.conso_5_usages_m2)||0;
+  const tot=Number(s.conso_5_usages)||0;
+  const dpe=m2>0?classDPE(m2):null;
+  return <>
+    {dpe&&<div style={{background:"#ffffff",border:"0.5px solid rgba(0,0,0,0.1)",borderRadius:"12px",padding:"16px",marginBottom:10}}>
+      <p style={{fontSize:11,fontWeight:500,color:"#6b6b67",textTransform:"uppercase",letterSpacing:"0.07em",margin:"0 0 12px"}}>Classe DPE estimée</p>
+      <div style={{display:"flex",alignItems:"center",gap:14}}>
+        <div style={{minWidth:56,height:56,borderRadius:10,background:dpe.bg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,fontWeight:500,color:dpe.fg}}>{dpe.cls}</div>
+        <div>
+          <p style={{margin:0,fontSize:22,fontWeight:500}}>{Math.round(m2)} <span style={{fontSize:13,fontWeight:400,color:"#6b6b67"}}>kWh EP/m²/an</span></p>
+          <p style={{margin:"2px 0 0",fontSize:12,color:"#6b6b67"}}>{Math.round(tot)} kWh EP/an — 5 usages</p>
+        </div>
+      </div>
+    </div>}
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
+      <StatCard label="Besoin chauffage" value={s.besoin_ch!=null?Math.round(Number(s.besoin_ch)):null} unit="kWh/an" color={BLUE}/>
+      <StatCard label="Conso chauffage" value={s.conso_ch!=null?Math.round(Number(s.conso_ch)):null} unit="kWh/an" color={BLUE}/>
+      <StatCard label="Besoin ECS" value={s.besoin_ecs!=null?Math.round(Number(s.besoin_ecs)):null} unit="kWh/an" color={ACCENT}/>
+      <StatCard label="Conso ECS" value={s.conso_ecs!=null?Math.round(Number(s.conso_ecs)):null} unit="kWh/an" color={ACCENT}/>
+      <StatCard label="Éclairage" value={s.conso_eclairage!=null?Math.round(Number(s.conso_eclairage)):null} unit="kWh/an" color="#7F77DD"/>
+      <StatCard label="Aux. ventilation" value={s.conso_auxiliaire_ventilation!=null?Math.round(Number(s.conso_auxiliaire_ventilation)):null} unit="kWh/an" color="#7F77DD"/>
+    </div>
+    <Card title="Consommations détaillées">
+      <Row label="Total 5 usages">{V(tot>0?Math.round(tot):null,"kWh EP/an")}</Row>
+      <Row label="Total 5 usages / m²">{V(m2>0?Math.round(m2):null,"kWh EP/m²/an")}</Row>
+      <Row label="Auxiliaires totaux">{V(s.conso_totale_auxiliaire!=null?Math.round(Number(s.conso_totale_auxiliaire)):null,"kWh/an")}</Row>
+      <Row label="Nadeq">{V(s.nadeq!=null?Number(s.nadeq).toFixed(3):null)}</Row>
+      <Row label="V40 ECS journalier">{V(s.v40_ecs_journalier!=null?Number(s.v40_ecs_journalier).toFixed(1):null,"L/j")}</Row>
+    </Card>
+  </>;
+}
+
+function loadJsPDF() {
+  return new Promise((resolve) => {
+    if (window.jspdf) { resolve(window.jspdf.jsPDF); return; }
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = () => resolve(window.jspdf.jsPDF);
+    document.head.appendChild(s);
+  });
+}
+
+async function generatePDF(file, project) {
+  const jsPDF = await loadJsPDF();
+  const d = file.data;
+  const s = d.sortie;
+  const m2 = Number(s.conso_5_usages_m2)||0;
+  const tot = Number(s.conso_5_usages)||0;
+  const dpe = m2>0 ? classDPE(m2) : null;
+  const total = Number(s.deperdition_enveloppe)||0;
+
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210, M = 14, CW = W - M*2;
+  let y = M;
+
+  // helpers
+  const hex2rgb = h => { const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16); return [r,g,b]; };
+  const setColor = (hex, type="fill") => { const [r,g,b]=hex2rgb(hex); type==="fill"?doc.setFillColor(r,g,b):doc.setTextColor(r,g,b); };
+  const setStroke = hex => { const [r,g,b]=hex2rgb(hex); doc.setDrawColor(r,g,b); };
+
+  // Header bar
+  setColor("#1D9E75"); doc.rect(M, y, CW, 10, "F");
+  doc.setFontSize(13); doc.setFont("helvetica","bold"); setColor("#ffffff","text");
+  doc.text("CoproDiag — Rapport DPE", M+3, y+7);
+  doc.setFontSize(9); doc.setFont("helvetica","normal");
+  doc.text(new Date().toLocaleDateString("fr-FR"), W-M, y+7, {align:"right"});
+  y += 14;
+
+  // Project / file info
+  doc.setFontSize(10); setColor("#111111","text"); doc.setFont("helvetica","bold");
+  doc.text(project.name, M, y); y += 5;
+  doc.setFontSize(8); doc.setFont("helvetica","normal"); setColor("#666666","text");
+  doc.text(file.name, M, y); y += 8;
+
+  // DPE badge
+  if (dpe) {
+    setColor(dpe.bg); doc.roundedRect(M, y, 44, 14, 2, 2, "F");
+    const [fr,fg,fb] = hex2rgb(dpe.fg);
+    doc.setTextColor(fr,fg,fb);
+    doc.setFontSize(18); doc.setFont("helvetica","bold"); doc.text(dpe.cls, M+8, y+10);
+    doc.setFontSize(10); doc.setFont("helvetica","normal"); doc.text(`${Math.round(m2)} kWh EP/m²/an`, M+16, y+7);
+    doc.setFontSize(8); doc.text(`${Math.round(tot)} kWh EP/an — 5 usages`, M+16, y+12);
+    y += 18;
+  }
+
+  // Section renderer
+  const section = (title, rows) => {
+    if (y > 265) { doc.addPage(); y = M; }
+    setColor("#f0faf6"); doc.rect(M, y, CW, 6, "F");
+    setColor("#1D9E75"); doc.rect(M, y, 2, 6, "F");
+    doc.setFontSize(8); doc.setFont("helvetica","bold"); setColor("#0F6E56","text");
+    doc.text(title.toUpperCase(), M+4, y+4.2);
+    y += 7;
+    rows.forEach(([label, val]) => {
+      if (y > 270) { doc.addPage(); y = M; }
+      doc.setFontSize(8.5); doc.setFont("helvetica","normal");
+      setColor("#555555","text"); doc.text(label, M+2, y+3.5);
+      setColor("#111111","text"); doc.setFont("helvetica","bold");
+      doc.text(String(val||"—"), M+2+CW/2, y+3.5);
+      setColor("#dddddd"); setStroke("#dddddd");
+      doc.line(M, y+5.5, M+CW, y+5.5);
+      y += 6;
+    });
+    y += 2;
+  };
+
+  // Two-column layout
+  const col = (sections, x, cw) => {
+    let cy = y;
+    sections.forEach(([title, rows]) => {
+      if (cy > 265) { doc.addPage(); cy = M; }
+      setColor("#f0faf6"); doc.rect(x, cy, cw, 6, "F");
+      setColor("#1D9E75"); doc.rect(x, cy, 1.5, 6, "F");
+      doc.setFontSize(7.5); doc.setFont("helvetica","bold"); setColor("#0F6E56","text");
+      doc.text(title.toUpperCase(), x+3, cy+4.2);
+      cy += 7;
+      rows.forEach(([label, val]) => {
+        if (cy > 270) { doc.addPage(); cy = M; }
+        doc.setFontSize(8); doc.setFont("helvetica","normal");
+        setColor("#555555","text"); doc.text(label, x+2, cy+3.5, {maxWidth: cw/2-2});
+        setColor("#111111","text"); doc.setFont("helvetica","bold");
+        doc.text(String(val||"—"), x+2+cw/2, cy+3.5, {maxWidth: cw/2-2});
+        setColor("#dddddd"); setStroke("#dddddd");
+        doc.line(x, cy+5.5, x+cw, cy+5.5);
+        cy += 6;
+      });
+      cy += 2;
+    });
+    return cy;
+  };
+
+  const halfW = (CW-4)/2;
+  const leftEnd = col([
+    ["Identification", [
+      ["Adresse", d.admin["ban_label"]||d.admin["label_brut"]],
+      ["Code postal / Ville", `${d.admin["ban_postcode"]||""} ${d.admin["ban_city"]||""}`],
+      ["Date de visite", d.admin["date_visite_diagnostiqueur"]],
+      ["Logiciel", d.admin["version_logiciel"]],
+    ]],
+    ["Caractéristiques générales", [
+      ["Année de construction", d.logKV["annee_construction"]],
+      ["Période", d.logKV["periode_construction"]],
+      ["Surface habitable", d.logKV["surface_habitable_logement"]?`${Number(d.logKV["surface_habitable_logement"]).toFixed(2)} m²`:""],
+      ["HSP", d.logKV["hsp"]?`${d.logKV["hsp"]} m`:""],
+      ["Zone climatique", d.logKV["zone_climatique"]],
+      ["Classe d'inertie", d.logKV["classe_inertie"]],
+    ]],
+    ["VMC", [
+      ["Type", d.vmc.type_ventilation],
+      ["Q4Pa conv.", d.vmc.q4pa_conv?`${d.vmc.q4pa_conv} m³/h·m²`:""],
+      ["Hperm", d.vmc.hperm?`${d.vmc.hperm} W/K`:""],
+      ["Hvent", d.vmc.hvent?`${d.vmc.hvent} W/K`:""],
+      ["Conso aux. ventilation", s.conso_auxiliaire_ventilation?`${Math.round(Number(s.conso_auxiliaire_ventilation))} kWh/an`:""],
+    ]],
+  ], M, halfW);
+
+  const rightEnd = col([
+    ["Déperditions enveloppe", [
+      ["Murs", s.deperdition_mur?`${Math.round(Number(s.deperdition_mur))} W/K`:""],
+      ["Plancher bas", s.deperdition_plancher_bas?`${Math.round(Number(s.deperdition_plancher_bas))} W/K`:""],
+      ["Plancher haut", s.deperdition_plancher_haut?`${Math.round(Number(s.deperdition_plancher_haut))} W/K`:""],
+      ["Baies vitrées", s.deperdition_baie_vitree?`${Math.round(Number(s.deperdition_baie_vitree))} W/K`:""],
+      ["Ponts thermiques", s.deperdition_pont_thermique?`${Math.round(Number(s.deperdition_pont_thermique))} W/K`:""],
+      ["Renouvellement d'air", s.deperdition_renouvellement_air?`${Math.round(Number(s.deperdition_renouvellement_air))} W/K`:""],
+      ["Total enveloppe", total?`${Math.round(total)} W/K`:""],
+    ]],
+    ["Chauffage", [
+      ["Générateur", d.genCH.type_generateur_ch],
+      ["Énergie", d.genCH.type_energie],
+      ["Puissance nominale", d.genCH.pn?`${(Number(d.genCH.pn)/1000).toFixed(1)} kW`:""],
+      ["Rendement génération", d.genCH.rendement_generation?`${(Number(d.genCH.rendement_generation)*100).toFixed(0)} %`:""],
+      ["Besoin chauffage", s.besoin_ch?`${Math.round(Number(s.besoin_ch))} kWh/an`:""],
+      ["Conso chauffage", s.conso_ch?`${Math.round(Number(s.conso_ch))} kWh/an`:""],
+    ]],
+    ["ECS", [
+      ["Générateur ECS", d.genECS.type_generateur_ecs],
+      ["Besoin ECS", s.besoin_ecs?`${Math.round(Number(s.besoin_ecs))} kWh/an`:""],
+      ["Conso ECS", s.conso_ecs?`${Math.round(Number(s.conso_ecs))} kWh/an`:""],
+    ]],
+    ["Bilan consommations", [
+      ["Total 5 usages", tot?`${Math.round(tot)} kWh EP/an`:""],
+      ["Total 5 usages / m²", m2?`${Math.round(m2)} kWh EP/m²/an`:""],
+      ["Auxiliaires totaux", s.conso_totale_auxiliaire?`${Math.round(Number(s.conso_totale_auxiliaire))} kWh/an`:""],
+    ]],
+  ], M+halfW+4, halfW);
+
+  y = Math.max(leftEnd, rightEnd);
+
+  // Murs table if any
+  if (d.murs.length > 0) {
+    if (y > 255) { doc.addPage(); y = M; }
+    section(`Parois opaques — Murs (${d.murs.length})`, d.murs.map((m,i) => [
+      `Mur ${i+1} — ${m.orientation||""}`,
+      `U=${m.umur||"?"} W/m²K · b=${m.b||"?"} · ${Number(m.surface_paroi_opaque||0).toFixed(1)} m² · ${m.type_isolation||""}`
+    ]));
+  }
+
+  // Footer
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7.5); doc.setFont("helvetica","normal"); setColor("#aaaaaa","text");
+    doc.text(`CoproDiag DPE Extractor — ${new Date().toLocaleString("fr-FR")} — Page ${i}/${pages}`, W/2, 295, {align:"center"});
+  }
+
+  doc.save(`rapport_dpe_${file.name.replace(/\.xlsx?$/i,"")}.pdf`);
+}
+
+function App() {
+  const [xlsxReady, setXlsxReady] = useState(!!window.XLSX);
+  const [project, setProject] = useState({ name: "Nouveau projet", files: [] });
+  const [activeFile, setActiveFile] = useState(null);
+  const [activeTab, setActiveTab] = useState(0);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [editName, setEditName] = useState(false);
+  const [projName, setProjName] = useState("Nouveau projet");
+
+  useEffect(() => {
+    if (window.XLSX) { setXlsxReady(true); return; }
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    s.onload = () => setXlsxReady(true);
+    document.head.appendChild(s);
+  }, []);
+
+  const processFile = useCallback((file) => {
+    if (!file || !window.XLSX) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const wb = window.XLSX.read(e.target.result, { type: "array" });
+        const data = parseDPE(wb);
+        const entry = { id: Date.now() + Math.random(), name: file.name, data };
+        setProject(p => ({ ...p, files: [...p.files, entry] }));
+        setActiveFile(entry.id);
+        setActiveTab(0);
+      } catch (err) { alert("Erreur : " + err.message); }
+    };
+    reader.readAsArrayBuffer(file);
+  }, []);
+
+  const handleDrop = useCallback((e) => {
+    e.preventDefault(); setDragging(false);
+    Array.from(e.dataTransfer.files).filter(f => /\.xlsx?$/i.test(f.name)).forEach(processFile);
+  }, [processFile]);
+
+  const currentFile = project.files.find(f => f.id === activeFile);
+  const tabContent = currentFile ? [
+    <TabGen d={currentFile.data}/>, <TabEnv d={currentFile.data}/>, <TabVMC d={currentFile.data}/>,
+    <TabCH d={currentFile.data}/>, <TabDep d={currentFile.data}/>, <TabBilan d={currentFile.data}/>
+  ] : [];
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",height:"100vh",background:"#f0efec"}}>
+      <style>{`
+        .fi:hover{background:#ffffff!important}
+        .fi.act{background:#ffffff!important;border-left-color:#1D9E75!important}
+        .tb{border:none;background:none;cursor:pointer;transition:color .1s}
+        .tb:hover{color:#1a1a18!important}
+        .pbtn:hover{background:#f0faf6!important}
+      `}</style>
+
+      {/* HEADER */}
+      <div style={{background:"#ffffff",borderBottom:"0.5px solid rgba(0,0,0,0.1)",padding:"0 20px",display:"flex",alignItems:"center",gap:10,height:52,flexShrink:0}}>
+        <img src={LOGO} style={{width:32,height:32,borderRadius:7}} alt="logo"/>
+        <span style={{fontWeight:500,fontSize:14}}>CoproDiag</span>
+        <span style={{fontSize:12,color:"#6b6b67"}}>DPE Extractor</span>
+        <div style={{flex:1}}/>
+        {editName
+          ? <input value={projName} onChange={e=>setProjName(e.target.value)} onBlur={()=>{setProject(p=>({...p,name:projName}));setEditName(false);}} onKeyDown={e=>{if(e.key==="Enter"){setProject(p=>({...p,name:projName}));setEditName(false);}}} autoFocus style={{fontSize:13,fontWeight:500,padding:"4px 8px",border:`1.5px solid ${ACCENT}`,borderRadius:6,outline:"none",color:"#1a1a18",background:"#ffffff"}}/>
+          : <button className="tb" onClick={()=>{setProjName(project.name);setEditName(true);}} style={{fontSize:13,fontWeight:500,color:"#1a1a18",padding:"4px 8px",borderRadius:6,display:"flex",alignItems:"center",gap:5}}>
+              {project.name}
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" style={{color:"#6b6b67"}}><path d="M11 2l3 3-9 9H2v-3L11 2z" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
+        }
+        <span style={{fontSize:11,color:"#6b6b67",padding:"2px 8px",background:"#f7f7f5",borderRadius:10,border:"0.5px solid rgba(0,0,0,0.1)"}}>
+          {project.files.length} DPE{project.files.length>1?"s":""}
+        </span>
+      </div>
+
+      <div style={{display:"flex",flex:1,overflow:"hidden"}}>
+        {/* SIDEBAR */}
+        <div style={{width:220,background:"#f7f7f5",borderRight:"0.5px solid rgba(0,0,0,0.1)",display:"flex",flexDirection:"column",flexShrink:0,overflowY:"auto"}}>
+          <div style={{padding:"12px 12px 6px",fontSize:10.5,fontWeight:500,color:"#6b6b67",textTransform:"uppercase",letterSpacing:"0.07em"}}>Fichiers du projet</div>
+
+          {project.files.map(f=>(
+            <div key={f.id} className={`fi${activeFile===f.id?" act":""}`} onClick={()=>{setActiveFile(f.id);setActiveTab(0);}} style={{padding:"8px 12px",cursor:"pointer",borderLeft:"3px solid transparent",transition:"all .12s",display:"flex",alignItems:"center",gap:7}}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{color:activeFile===f.id?ACCENT:"#6b6b67",flexShrink:0}}>
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8L14 2z" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points="14 2 14 8 20 8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <div style={{flex:1,minWidth:0}}>
+                <p style={{margin:0,fontSize:12,fontWeight:activeFile===f.id?500:400,color:activeFile===f.id?"#1a1a18":"#6b6b67",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.name.replace(/\.xlsx?$/i,"")}</p>
+                {f.data.admin["ban_city"]&&<p style={{margin:0,fontSize:10.5,color:"#9b9b96",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.data.admin["ban_city"]}</p>}
+              </div>
+              <button className="tb" onClick={e=>{e.stopPropagation();setProject(p=>({...p,files:p.files.filter(x=>x.id!==f.id)}));if(activeFile===f.id)setActiveFile(null);}} style={{color:"#9b9b96",padding:2,borderRadius:4,fontSize:16,lineHeight:1}}>×</button>
+            </div>
+          ))}
+
+          <div onDrop={handleDrop} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onClick={()=>xlsxReady&&document.getElementById("sb-input").click()} style={{margin:8,border:`1.5px dashed ${dragging?ACCENT:"rgba(0,0,0,0.2)"}`,borderRadius:8,padding:"10px 8px",textAlign:"center",cursor:xlsxReady?"pointer":"default",background:dragging?"#e8f4fd":"transparent",transition:"all .15s"}}>
+            <p style={{margin:0,fontSize:11,color:ACCENT,fontWeight:500}}>{xlsxReady?"+ Ajouter un DPE":"Chargement…"}</p>
+            <input id="sb-input" type="file" accept=".xlsx,.xls" multiple style={{display:"none"}} onChange={e=>Array.from(e.target.files).forEach(processFile)}/>
+          </div>
+        </div>
+
+        {/* MAIN */}
+        <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+          {!currentFile ? (
+            <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",padding:"2rem"}}>
+              <div onDrop={handleDrop} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onClick={()=>xlsxReady&&document.getElementById("main-input").click()} style={{border:`1.5px dashed ${dragging?ACCENT:"rgba(0,0,0,0.2)"}`,borderRadius:14,padding:"48px 56px",textAlign:"center",cursor:xlsxReady?"pointer":"default",background:dragging?"#e8f4fd":"#ffffff",maxWidth:380,transition:"all .15s"}}>
+                <div style={{width:52,height:52,borderRadius:12,background:"#f7f7f5",border:"0.5px solid rgba(0,0,0,0.1)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px"}}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{color:ACCENT}}>
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+                <p style={{margin:"0 0 6px",fontWeight:500,fontSize:15}}>Importer un fichier DPE</p>
+                <p style={{margin:"0 0 14px",fontSize:12.5,color:"#6b6b67"}}>Glisser-déposer ou cliquer<br/>pour sélectionner</p>
+                <p style={{margin:0,fontSize:11,color:"#9b9b96",background:"#f7f7f5",borderRadius:6,padding:"4px 10px",display:"inline-block"}}>Format Excel DPE 3CL ADEME 2021 (.xlsx)</p>
+                <input id="main-input" type="file" accept=".xlsx,.xls" multiple style={{display:"none"}} onChange={e=>Array.from(e.target.files).forEach(processFile)}/>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Tabs bar */}
+              <div style={{background:"#ffffff",borderBottom:"0.5px solid rgba(0,0,0,0.1)",padding:"0 20px",display:"flex",alignItems:"center",height:40,flexShrink:0}}>
+                {TABS.map((t,i)=>(
+                  <button key={t} className="tb" onClick={()=>setActiveTab(i)} style={{padding:"0 12px",height:40,fontSize:12.5,fontWeight:activeTab===i?500:400,color:activeTab===i?"#1a1a18":"#6b6b67",borderBottom:activeTab===i?`2px solid ${ACCENT}`:"2px solid transparent",marginBottom:-1,borderRadius:0}}>
+                    {t}
+                  </button>
+                ))}
+                <div style={{flex:1}}/>
+                <button className="pbtn" disabled={pdfLoading} onClick={async()=>{setPdfLoading(true);try{await generatePDF(currentFile,project);}catch(e){alert("Erreur PDF : "+e.message);}finally{setPdfLoading(false);}}} style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",borderRadius:6,border:`0.5px solid ${ACCENT}`,background:"transparent",color:ACCENT_D,fontSize:12,fontWeight:500,cursor:pdfLoading?"wait":"pointer",transition:"all .12s",opacity:pdfLoading?0.6:1}}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <polyline points="6 9 6 2 18 2 18 9" strokeLinecap="round"/>
+                    <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" strokeLinecap="round"/>
+                    <rect x="6" y="14" width="12" height="8" strokeLinecap="round"/>
+                  </svg>
+                  {pdfLoading ? "Génération…" : "Rapport PDF"}
+                </button>
+              </div>
+
+              {/* File subtitle */}
+              <div style={{padding:"8px 20px",background:"#f7f7f5",borderBottom:"0.5px solid rgba(0,0,0,0.1)",display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+                <span style={{fontSize:12,color:"#6b6b67"}}>
+                  {currentFile.data.admin["ban_label"]||currentFile.data.admin["label_brut"]||currentFile.name}
+                </span>
+                {currentFile.data.logKV["annee_construction"]&&<span style={{fontSize:11,background:"#ffffff",border:"0.5px solid rgba(0,0,0,0.1)",borderRadius:4,padding:"1px 6px",color:"#6b6b67"}}>Construit en {currentFile.data.logKV["annee_construction"]}</span>}
+                {currentFile.data.logKV["surface_habitable_logement"]&&<span style={{fontSize:11,background:"#ffffff",border:"0.5px solid rgba(0,0,0,0.1)",borderRadius:4,padding:"1px 6px",color:"#6b6b67"}}>{Number(currentFile.data.logKV["surface_habitable_logement"]).toFixed(0)} m²</span>}
+                {currentFile.data.logKV["zone_climatique"]&&<span style={{fontSize:11,background:"#ffffff",border:"0.5px solid rgba(0,0,0,0.1)",borderRadius:4,padding:"1px 6px",color:"#6b6b67"}}>Zone {currentFile.data.logKV["zone_climatique"]}</span>}
+              </div>
+
+              {/* Content */}
+              <div style={{flex:1,overflowY:"auto",padding:"16px 20px"}}>
+                <div style={{maxWidth:660}}>{tabContent[activeTab]}</div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(App));
+
+  </script>
+</body>
+</html>
